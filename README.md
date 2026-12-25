@@ -38,6 +38,10 @@ npm test
 
 Change `VERSION` in `public/sw.js` with every release, or installed copies keep the old files.
 
+## Licence
+
+[MIT](LICENSE). The bundled PDF.js files keep their own licence, below.
+
 ## Credits
 
 PDF reading uses [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla, under the [Apache 2.0 licence](public/vendor/pdfjs-LICENSE.txt).
