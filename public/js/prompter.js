@@ -17,14 +17,14 @@ export class Prompter {
     });
   }
 
-  show() {
-    this.els.text.replaceChildren(...this.state.script.split(/\n+/).filter((l) => l.trim()).map((line) => {
+  show(script) {
+    this.els.text.replaceChildren(...script.split(/\n+/).filter((l) => l.trim()).map((line) => {
       const p = document.createElement('p');
       p.dir = 'auto';
       p.textContent = line.trim();
       return p;
     }));
-    this.words = Math.max(1, countWords(this.state.script));
+    this.words = Math.max(1, countWords(script));
     Object.assign(this, { open: true, playing: false, count: 0, pos: 0, velocity: 0, glide: null, fresh: true });
     this.apply();
     this.measure();

@@ -17,6 +17,19 @@
 <body>
 <main id="home" class="page">
   <header><h1>Spike</h1><button type="button" class="small" data-go="remote">Remote</button></header>
+  <div id="search-row" hidden><input type="search" id="search" aria-label="Search scripts" placeholder="Search scripts" autocomplete="off"></div>
+  <p class="note" id="home-status" role="status" hidden><span id="home-message"></span> <button type="button" id="home-undo" class="link">Undo</button></p>
+  <ul id="scripts" class="list scripts" aria-label="Scripts"></ul>
+  <p id="empty" class="note" hidden></p>
+  <p id="install" class="note">To install: in Safari tap Share, then Add to Home Screen.</p>
+  <input type="file" id="files" multiple accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
+  <div class="dock pair"><button type="button" id="import-new">Import files</button><button type="button" id="new" class="primary">New script</button></div>
+</main>
+
+<section id="edit" class="page" hidden aria-label="Script editor">
+  <header><button type="button" class="small" data-go="home">All scripts</button></header>
+  <label class="field" for="name">Name</label>
+  <input type="text" id="name" autocomplete="off" enterkeyhint="done" maxlength="120">
   <label class="field" for="script">Script</label>
   <textarea id="script" placeholder="Paste your script here" spellcheck="true"></textarea>
   <p id="keyboard-help" class="warn" role="status" hidden>No keyboard? Your iPhone treats the connected remote as one. Turn the remote off while you type, or use Import or Paste.</p>
@@ -24,7 +37,7 @@
     <button type="button" id="import">Import file</button><button type="button" id="paste">Paste</button><button type="button" id="clear-script">Clear</button>
   </div>
   <input type="file" id="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden>
-  <p class="note" id="script-status" role="status" hidden><span id="script-message"></span> <button type="button" id="undo" class="link">Undo</button></p>
+  <p class="note" id="script-status" role="status" hidden><span id="script-message"></span> <button type="button" id="script-undo" class="link">Undo</button></p>
   <p id="stats" class="note"></p>
   <p id="save-error" class="warn" hidden>Your phone would not save this script. Keep a copy somewhere else.</p>
 
@@ -39,9 +52,10 @@
 
   <div class="row"><label for="countdown">Countdown before scrolling</label>
     <select id="countdown"><option value="0">Off</option><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div>
-  <p id="install" class="note">To install: in Safari tap Share, then Add to Home Screen.</p>
+  <h2>This script</h2>
+  <div class="pair"><button type="button" id="duplicate">Duplicate</button><button type="button" id="delete" class="danger">Delete</button></div>
   <div class="dock"><button type="button" id="start" class="primary" data-go="prompter">Open prompter</button></div>
-</main>
+</section>
 
 <section id="remote" class="page" hidden>
   <header><h1>Remote</h1><button type="button" class="small" data-go="home">Done</button></header>
@@ -98,7 +112,7 @@
       <div class="step"><button type="button" data-do="smaller" aria-label="Smaller text">−</button><span><b id="size"></b><small>text size</small></span><button type="button" data-do="bigger" aria-label="Bigger text">+</button></div>
       <div class="pair"><button type="button" id="flip-x" data-do="mirror">Mirror</button><button type="button" id="flip-y" data-do="mirrorY">Flip</button></div>
       <div class="pair"><button type="button" data-do="back">Back</button><button type="button" data-do="forward">Forward</button></div>
-      <div class="pair last"><button type="button" data-go="home">Close</button><button type="button" data-do="restart">Restart</button><button type="button" id="play" class="primary" data-do="play">Play</button></div>
+      <div class="pair last"><button type="button" data-go="back">Close</button><button type="button" data-do="restart">Restart</button><button type="button" id="play" class="primary" data-do="play">Play</button></div>
     </div>
   </div>
 </section>

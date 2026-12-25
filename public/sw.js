@@ -1,5 +1,5 @@
 // Bump VERSION with every release: installed phones only fetch new files when this changes.
-const VERSION = 'spike-3';
+const VERSION = 'spike-4';
 const FILES = ['/', '/styles.css', '/js/app.js', '/js/prompter.js', '/js/remote.js', '/js/store.js', '/js/importer.js',
   '/vendor/pdf.min.mjs', '/vendor/pdf.worker.min.mjs',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];

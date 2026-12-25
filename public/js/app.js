@@ -1,66 +1,169 @@
-import { load, save, countWords } from './store.js';
+import { load, save, countWords, titleOf, Library } from './store.js';
 import { Prompter } from './prompter.js';
 import { ACTIONS, DEFAULT_KEYS, ULANZI, Decoder, Dispatcher, Learner, PadReader, Setup, bind, keySignal, label, migrate } from './remote.js';
 
 const $ = (id) => document.getElementById(id);
 const state = load();
 state.bindings = migrate(state.bindings);
+const library = new Library();
+library.adopt(state);
 let view = 'home';
+const usesRemote = () => view === 'prompter' || view === 'remote';
 
-const persist = () => { $('save-error').hidden = save(state); };
+const persist = () => save(state);
 
-/* ---------- Script screen ---------- */
-function drawHome() {
-  const words = countWords(state.script);
+const readingTime = (words) => {
   const secs = Math.round((words / state.wpm) * 60);
-  $('stats').textContent = words
-    ? `${words} words, about ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} at ${state.wpm} words/min`
-    : 'Paste or type your script to begin.';
-  $('start').disabled = !words;
-  for (const b of document.querySelectorAll('[data-flip]')) {
-    b.setAttribute('aria-pressed', String(b.dataset.flip === `${+state.flipX}${+state.flipY}`));
-  }
-  $('countdown').value = String(state.countdown);
-}
-$('script').value = state.script;
-$('script').addEventListener('input', (e) => { say(''); state.script = e.target.value; persist(); drawHome(); });
-$('countdown').addEventListener('change', (e) => { state.countdown = Number(e.target.value); persist(); });
-for (const b of document.querySelectorAll('[data-flip]')) {
-  b.addEventListener('click', () => {
-    state.flipX = b.dataset.flip[0] === '1';
-    state.flipY = b.dataset.flip[1] === '1';
-    persist(); drawHome();
-  });
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+};
+
+/** A status line with an optional Undo. */
+function notice(prefix) {
+  let undo = null;
+  const say = (message, onUndo = null) => {
+    undo = onUndo;
+    $(`${prefix}-message`).textContent = message;
+    $(`${prefix}-undo`).hidden = !onUndo;
+    $(`${prefix}-status`).hidden = !message;
+  };
+  $(`${prefix}-undo`).addEventListener('click', () => { const u = undo; say(''); u?.(); });
+  return say;
 }
 
-// Every replacement can be undone, so an import never costs the user a script.
-let previous = null;
-function say(message, undo = null) {
-  previous = undo;
-  $('script-message').textContent = message;
-  $('undo').hidden = undo === null;
-  $('script-status').hidden = !message;
+async function readImport(file) {
+  let mod;
+  try { mod = await import('./importer.js'); }
+  catch { throw new Error('Import is not ready yet. Connect to the internet once, then try again.'); }
+  try { return await mod.readFile(file); }
+  catch (err) { throw new Error(err instanceof mod.ImportError ? err.message : 'That file could not be read.'); }
+}
+
+/* ---------- Library ---------- */
+const sayHome = notice('home');
+let current = null;
+
+function when(time) {
+  const d = new Date(time);
+  const today = d.toDateString() === new Date().toDateString();
+  return today ? `Today ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+    : d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function drawLibrary() {
+  const total = library.scripts.size;
+  $('search-row').hidden = total < 4 && !$('search').value;
+  const found = library.list($('search').value);
+  $('empty').hidden = found.length > 0;
+  $('empty').textContent = total ? 'No scripts match that search.' : 'No scripts yet. Start a new one, or import a PDF, Word or text file.';
+  $('scripts').replaceChildren(...found.map((script) => {
+    const words = countWords(script.text);
+    const li = document.createElement('li');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'open';
+    const title = document.createElement('strong');
+    title.dir = 'auto';
+    title.textContent = titleOf(script);
+    const meta = document.createElement('small');
+    meta.textContent = `${readingTime(words)} · ${words} ${words === 1 ? 'word' : 'words'} · ${when(script.updated)}`;
+    open.append(title, meta);
+    open.addEventListener('click', () => edit(script));
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.textContent = 'Play';
+    play.disabled = !words;
+    play.setAttribute('aria-label', `Play ${titleOf(script)}`);
+    play.addEventListener('click', () => { current = script; go('prompter'); });
+    li.append(open, play);
+    return li;
+  }));
+}
+$('search').addEventListener('input', drawLibrary);
+$('new').addEventListener('click', () => { edit(library.create()); $('script').focus(); });
+$('import-new').addEventListener('click', () => $('files').click());
+$('files').addEventListener('change', async (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!files.length) return;
+  $('import-new').disabled = true;
+  const problems = [];
+  let added = 0;
+  for (const file of files) {
+    sayHome(`Reading ${file.name}…`);
+    try {
+      const script = library.create(await readImport(file), file.name.replace(/\.[^.]+$/, ''));
+      if (!library.put(script)) { library.remove(script.id); throw new Error('Your phone is out of space for scripts.'); }
+      added += 1;
+    } catch (err) { problems.push(`${file.name}: ${err.message}`); }
+  }
+  $('import-new').disabled = false;
+  if (added) $('search').value = '';
+  sayHome([added && `Imported ${added} ${added === 1 ? 'script' : 'scripts'}.`, ...problems].filter(Boolean).join(' '));
+  drawLibrary();
+});
+
+/* ---------- Editor ---------- */
+const say = notice('script');
+let replaced = null; // text removed by the last import, paste or clear
+
+function edit(script) {
+  current = script;
+  go('edit');
+}
+function saveCurrent() {
+  current.updated = Date.now();
+  $('save-error').hidden = library.put(current);
+}
+function drawEditor() {
+  const words = countWords(current.text);
+  $('stats').textContent = words ? `${words} words, about ${readingTime(words)} at ${state.wpm} words/min` : 'Paste or type your script to begin.';
+  $('start').disabled = !words;
+  $('name').placeholder = titleOf({ title: '', text: current.text });
+  drawSettings();
+}
+function openEditor() {
+  $('name').value = current.title;
+  $('script').value = current.text;
+  $('save-error').hidden = true;
+  $('keyboard-help').hidden = true;
+  replaced = null;
+  say('');
+  drawEditor();
+}
+/** Leaving an emptied script always offers its text back; a script with no name either is dropped. */
+function leaveEditor() {
+  if (current.text.trim()) return;
+  const script = current;
+  const text = replaced;
+  const named = script.title.trim();
+  if (!named) library.remove(script.id);
+  if (text) {
+    sayHome(named ? `“${titleOf(script)}” is now empty.` : 'Removed an empty script.',
+      () => { script.text = text; library.put(script); drawLibrary(); });
+  }
 }
 function replaceScript(text, message) {
-  const old = state.script;
-  state.script = $('script').value = text;
+  const old = current.text;
+  const script = current;
+  current.text = $('script').value = text;
   $('script').scrollTop = 0;
-  persist(); drawHome();
-  say(message, old.trim() ? old : null);
+  replaced = old.trim() ? old : null;
+  saveCurrent(); drawEditor();
+  say(message, replaced && (() => { if (current === script) { replaceScript(old, ''); say(''); replaced = null; } }));
 }
-$('undo').addEventListener('click', () => { if (previous !== null) replaceScript(previous, ''); say(''); });
+$('script').addEventListener('input', (e) => { current.text = e.target.value; replaced = null; say(''); saveCurrent(); drawEditor(); });
+$('name').addEventListener('input', (e) => { current.title = e.target.value; saveCurrent(); });
 $('import').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
+  const target = current;
   $('import').disabled = true;
   say(`Reading ${file.name}…`);
   try {
-    const { readFile, ImportError } = await import('./importer.js');
-    try { replaceScript(await readFile(file), `Imported ${file.name}.`); }
-    catch (err) { say(err instanceof ImportError ? err.message : 'That file could not be read.'); }
-  } catch { say('Import is not ready yet. Connect to the internet once, then try again.'); }
+    const text = await readImport(file);
+    if (view === 'edit' && current === target) replaceScript(text, `Imported ${file.name}.`);
+  } catch (err) { say(err.message); }
   $('import').disabled = false;
 });
 $('paste').addEventListener('click', async () => {
@@ -70,6 +173,35 @@ $('paste').addEventListener('click', async () => {
   if (text.trim()) replaceScript(text, 'Pasted.'); else say('There is no text to paste. Copy your script first.');
 });
 $('clear-script').addEventListener('click', () => { replaceScript('', 'Cleared.'); $('script').focus(); });
+$('duplicate').addEventListener('click', () => {
+  const copy = library.create(current.text, `${titleOf(current)} copy`);
+  if (!library.put(copy)) { library.remove(copy.id); say('Your phone is out of space for scripts.'); return; }
+  edit(copy);
+  say('This is the copy.');
+});
+$('delete').addEventListener('click', () => {
+  const script = current;
+  library.remove(script.id);
+  replaced = null;
+  current = null;
+  go('home');
+  sayHome(`Deleted “${titleOf(script)}”.`, () => { library.put(script); drawLibrary(); });
+});
+
+function drawSettings() {
+  for (const b of document.querySelectorAll('[data-flip]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.flip === `${+state.flipX}${+state.flipY}`));
+  }
+  $('countdown').value = String(state.countdown);
+}
+$('countdown').addEventListener('change', (e) => { state.countdown = Number(e.target.value); persist(); });
+for (const b of document.querySelectorAll('[data-flip]')) {
+  b.addEventListener('click', () => {
+    state.flipX = b.dataset.flip[0] === '1';
+    state.flipY = b.dataset.flip[1] === '1';
+    persist(); drawSettings();
+  });
+}
 
 // iOS hides its keyboard while a Bluetooth one is connected, and the remote counts as one.
 const vv = window.visualViewport;
@@ -211,7 +343,7 @@ const dispatcher = new Dispatcher(() => state.bindings, (a) => prompter.do(a));
 const trap = $('trap');
 // Backup listening: some remotes only reach a focused text field.
 function grabFocus() {
-  if (state.capture && view !== 'home') trap.focus({ preventScroll: true });
+  if (state.capture && usesRemote()) trap.focus({ preventScroll: true });
   else trap.blur();
 }
 const decoder = new Decoder();
@@ -221,7 +353,7 @@ function signalIn(signal, detail, repeat = false) {
   if (view === 'prompter') dispatcher.press(signal, repeat);
 }
 addEventListener('keydown', (e) => {
-  if (view === 'home' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!usesRemote() || e.metaKey || e.ctrlKey || e.altKey) return;
   lastKeyAt = performance.now();
   const signal = decoder.read(keySignal(e));
   if (!signal) { e.preventDefault(); return; } // release codes and duplicates
@@ -236,32 +368,38 @@ trap.addEventListener('input', () => {
   if (typed && performance.now() - lastKeyAt > 60) signalIn(`key:${typed}`, 'text only');
 });
 const pads = new PadReader((s) => signalIn(s, 'game controller'));
-(function poll() { if (view !== 'home') pads.poll(); requestAnimationFrame(poll); })();
+(function poll() { if (usesRemote()) pads.poll(); requestAnimationFrame(poll); })();
 // Drop focus after a tap so the remote's Enter or Space never re-presses that button.
 addEventListener('click', (e) => {
-  if (view === 'home' || e.detail === 0) return;
+  if (!usesRemote() || e.detail === 0) return;
   if (document.activeElement !== trap) document.activeElement?.blur();
   grabFocus();
 });
 
 /* ---------- Navigation ---------- */
+let cameFrom = 'home'; // where closing the prompter returns to
 function go(next) {
   if (view === 'prompter') { prompter.hide(); dispatcher.cancel(); }
+  if (view === 'edit' && next === 'home' && current) leaveEditor();
+  if (next === 'prompter') cameFrom = view;
+  if (next !== 'home') sayHome('');
   stopLearning();
   view = next;
-  for (const v of ['home', 'prompter', 'remote']) $(v).hidden = v !== next;
+  for (const v of ['home', 'edit', 'prompter', 'remote']) $(v).hidden = v !== next;
   document.activeElement?.blur();
   scrollTo(0, 0);
-  if (next === 'home') drawHome();
+  if (next === 'home') drawLibrary();
+  if (next === 'edit') openEditor();
   if (next === 'remote') { drawSeen(); drawActions(); }
-  if (next === 'prompter') prompter.show();
+  if (next === 'prompter') prompter.show(current.text);
   grabFocus();
 }
-for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => go(b.dataset.go));
+for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => go(b.dataset.go === 'back' ? cameFrom : b.dataset.go));
 
 const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 $('install').hidden = !!installed;
-drawHome();
+drawLibrary();
+navigator.storage?.persist?.().catch(() => {}); // ask the phone not to clear scripts to free space
 if ('serviceWorker' in navigator) {
   // Load a new release straight away, but never while prompting or setting up the remote.
   const updating = !!navigator.serviceWorker.controller;

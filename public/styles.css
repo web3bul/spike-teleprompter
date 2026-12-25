@@ -87,3 +87,14 @@ input[type="checkbox"] { width: 26px; height: 26px; accent-color: var(--tape); }
 .tools button { padding: 0 8px; }
 .link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--tape); text-decoration: underline; text-underline-offset: 3px; }
 #script-message { overflow-wrap: anywhere; }
+input[type="text"], input[type="search"] { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; font: inherit; }
+#name { margin-bottom: 18px; }
+#search { -webkit-appearance: none; appearance: none; }
+.scripts li { gap: 8px; padding: 6px 0; }
+.scripts .open { flex: 1; min-width: 0; min-height: 60px; padding: 6px 0; border: 0; background: none; text-align: left; font-weight: 400; }
+.scripts .open:active { background: var(--panel); }
+.scripts strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.3; }
+.scripts small { color: var(--quiet); font-size: 14px; }
+.danger { color: var(--warn); }
+#home { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
+#home .dock { margin-top: auto; }

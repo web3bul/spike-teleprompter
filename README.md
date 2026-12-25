@@ -11,6 +11,7 @@ On iPhone, open the link in Safari, tap **Share**, then **Add to Home Screen**.
 - Mirror left-right, upside down, or both
 - Smooth scrolling set in words per minute, with a countdown
 - Tap to pause, drag to find your place
+- Script library with search, duplicate and undo
 - Import PDF, Word (.docx) and text files
 - Bluetooth remotes that act as a keyboard, game controller or iCade device, with buttons you can reassign
 - Guided setup for the remote bundled with Ulanzi teleprompters (set its side switch to GAME)
