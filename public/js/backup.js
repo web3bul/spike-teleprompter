@@ -1,13 +1,16 @@
 // One JSON file with every script and setting. Restoring only adds scripts; it never overwrites one.
 import { ACTIONS } from './remote.js';
 
+// The app's first name. It stays in the file so that older backups can still be restored.
+const APP = 'spike-teleprompter';
+
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(v)));
 
 export function buildBackup(library, state, now = new Date()) {
   const { wpm, size, flipX, flipY, countdown, bindings, names, capture } = state;
   return JSON.stringify({
-    app: 'spike-teleprompter', version: 1, created: now.toISOString(),
+    app: APP, version: 1, created: now.toISOString(),
     settings: { wpm, size, flipX, flipY, countdown, bindings, names, capture },
     scripts: library.list(),
   }, null, 1);
@@ -15,15 +18,15 @@ export function buildBackup(library, state, now = new Date()) {
 
 export function backupName(now = new Date()) {
   const two = (n) => String(n).padStart(2, '0');
-  return `spike-backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}.json`;
+  return `bullcue-backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}.json`;
 }
 
 /** Checks a chosen file and keeps only values the app understands. */
 export function parseBackup(text) {
   let raw;
-  try { raw = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { throw new Error('That is not a Spike backup, or the file is damaged.'); }
-  if (raw?.app !== 'spike-teleprompter' || !Array.isArray(raw.scripts)) throw new Error('That is not a Spike backup file.');
-  if (!(raw.version <= 1)) throw new Error('That backup was made by a newer version of Spike. Update the app, then try again.');
+  try { raw = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { throw new Error('That is not a BullCue backup, or the file is damaged.'); }
+  if (raw?.app !== APP || !Array.isArray(raw.scripts)) throw new Error('That is not a BullCue backup file.');
+  if (!(raw.version <= 1)) throw new Error('That backup was made by a newer version of BullCue. Update the app, then try again.');
   const scripts = raw.scripts
     .filter((s) => isObject(s) && typeof s.text === 'string')
     .map((s) => ({

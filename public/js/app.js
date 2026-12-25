@@ -256,7 +256,7 @@ $('backup-file').addEventListener('change', async (e) => {
   if (!file) return;
   sayBackup('');
   try {
-    if (file.size > 40e6) throw new Error('That file is too large to be a Spike backup.');
+    if (file.size > 40e6) throw new Error('That file is too large to be a BullCue backup.');
     const backup = parseBackup(await file.text());
     if (view !== 'backup') return;
     const plan = planRestore(library, backup.scripts);

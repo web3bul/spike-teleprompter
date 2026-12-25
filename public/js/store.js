@@ -1,3 +1,4 @@
+// Storage keys keep the app's first name: changing them would hide every saved script.
 const KEY = 'spike.v1';
 
 const SAMPLE = `Welcome to your teleprompter.

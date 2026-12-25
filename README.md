@@ -1,6 +1,6 @@
-# Spike Teleprompter
+# BullCue
 
-A free teleprompter for iPhone, with mirroring for teleprompter glass and Bluetooth remote control. It is a web app: no App Store, no account, and it works offline.
+A free teleprompter for iPhone by [Web3Bull](https://web3bull.space), with mirroring for teleprompter glass and Bluetooth remote control. It is a web app: no App Store, no account, and it works offline.
 
 **Use it:** https://spike-teleprompter.vercel.app
 
@@ -42,9 +42,13 @@ Change `VERSION` in `public/sw.js` with every release, or installed copies keep 
 
 ## Licence
 
-[MIT](LICENSE). The bundled PDF.js files keep their own licence, below.
+[MIT](LICENSE). This covers the code only. The BullCue name, the Web3Bull name and the bull logo are not included, so please use your own name and icon if you publish a modified version.
+
+The address, storage keys and backup files still use the first name, Spike, so that existing scripts and backups keep working.
 
 ## Credits
+
+The interface font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the [SIL Open Font Licence](public/fonts/OFL.txt).
 
 PDF reading uses [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla, under the [Apache 2.0 licence](public/vendor/pdfjs-LICENSE.txt).
 

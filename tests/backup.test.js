@@ -30,7 +30,7 @@ test('running out of space leaves the library as it was', () => {
   assert.deepEqual(new Library(lib.storage).list().map((s) => s.text), ['mine']);
 });
 test('wrong, damaged and newer files are refused', () => {
-  for (const t of ['', 'hello', '[]', 'null', '{"app":"other","scripts":[]}', buildBackup(filled(), settings).slice(0, 200)]) assert.throws(() => parseBackup(t), /not a Spike backup/);
+  for (const t of ['', 'hello', '[]', 'null', '{"app":"other","scripts":[]}', buildBackup(filled(), settings).slice(0, 200)]) assert.throws(() => parseBackup(t), /not a BullCue backup/);
   assert.throws(() => parseBackup('{"app":"spike-teleprompter","version":2,"scripts":[]}'), /newer version/);
 });
 test('odd values in a file are dropped or corrected', () => {
@@ -40,4 +40,8 @@ test('odd values in a file are dropped or corrected', () => {
   assert.deepEqual(b.settings, { wpm: 300, bindings: { 'key:B|2': 'mirror' } }); assert.equal(b.created, null);
   assert.equal(b.scripts.length, 1); assert.equal(planRestore(new Library(fake()), b.scripts).add[0].id.length > 5, true);
 });
-test('file name', () => assert.equal(backupName(new Date(2026, 0, 5, 9, 7)), 'spike-backup-2026-01-05-0907.json'));
+test('file name', () => assert.equal(backupName(new Date(2026, 0, 5, 9, 7)), 'bullcue-backup-2026-01-05-0907.json'));
+test('a backup made before the rename still restores', () => {
+  const b = parseBackup('{"app":"spike-teleprompter","version":1,"created":"2026-12-26T00:16:00Z","settings":{"wpm":140},"scripts":[{"id":"abc","title":"T","text":"Old","updated":5}]}');
+  assert.equal(b.scripts[0].text, 'Old'); assert.equal(b.settings.wpm, 140);
+});

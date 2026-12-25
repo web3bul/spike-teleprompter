@@ -1,7 +1,8 @@
 // Bump VERSION with every release: installed phones only fetch new files when this changes.
-const VERSION = 'spike-5';
+const VERSION = 'bullcue-6';
 const FILES = ['/', '/styles.css', '/js/app.js', '/js/prompter.js', '/js/remote.js', '/js/store.js', '/js/importer.js', '/js/backup.js',
   '/vendor/pdf.min.mjs', '/vendor/pdf.worker.min.mjs',
+  '/fonts/archivo-latin.woff2', '/fonts/archivo-latin-ext.woff2', '/fonts/archivo-vietnamese.woff2',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
