@@ -1,5 +1,6 @@
 import { load, save, countWords, titleOf, Library } from './store.js';
 import { Prompter } from './prompter.js';
+import { applyRestore, backupName, buildBackup, parseBackup, planRestore } from './backup.js';
 import { ACTIONS, DEFAULT_KEYS, ULANZI, Decoder, Dispatcher, Learner, PadReader, Setup, bind, keySignal, label, migrate } from './remote.js';
 
 const $ = (id) => document.getElementById(id);
@@ -211,6 +212,79 @@ $('script').addEventListener('focus', () => setTimeout(() => {
 }, 900));
 vv?.addEventListener('resize', () => { if (keyboardShowing()) $('keyboard-help').hidden = true; });
 
+/* ---------- Backup ---------- */
+const sayBackup = (message) => { $('backup-message').textContent = message; };
+let restore = null;
+
+function drawBackup() {
+  const scripts = library.list();
+  const changed = scripts.filter((s) => s.updated > (state.lastBackup || 0)).length;
+  $('backup-now').disabled = !scripts.length;
+  $('backup-last').textContent = state.lastBackup
+    ? `Last backup: ${when(state.lastBackup)}. ${changed ? `${changed} ${changed === 1 ? 'script' : 'scripts'} added or changed since.` : 'Nothing has changed since.'}`
+    : 'You have not made a backup yet.';
+  $('restore-plan').hidden = !restore;
+  $('restore-pick').hidden = !!restore;
+}
+$('backup-now').addEventListener('click', async () => {
+  const now = new Date();
+  const file = new File([buildBackup(library, state, now)], backupName(now), { type: 'application/json' });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  try {
+    if (touch && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      sayBackup('Backup created. Check that it is where you saved it.');
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      sayBackup(`Downloaded ${file.name}.`);
+    }
+    state.lastBackup = +now;
+    persist();
+  } catch (err) {
+    sayBackup(err.name === 'AbortError' ? 'Backup cancelled. Nothing was saved.' : 'The backup could not be saved. Please try again.');
+  }
+  drawBackup();
+});
+$('restore-pick').addEventListener('click', () => $('backup-file').click());
+$('backup-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  sayBackup('');
+  try {
+    if (file.size > 40e6) throw new Error('That file is too large to be a Spike backup.');
+    const backup = parseBackup(await file.text());
+    if (view !== 'backup') return;
+    const plan = planRestore(library, backup.scripts);
+    restore = { plan, settings: backup.settings };
+    const n = (count, text) => count && `${count} ${text}`;
+    $('restore-title').textContent = backup.created ? `Backup from ${when(backup.created)}` : 'Backup';
+    $('restore-detail').textContent = `${[
+      n(plan.add.length, 'to add'), n(plan.copies.length, 'different from yours, added as separate copies'), n(plan.same, 'already here'),
+    ].filter(Boolean).join(', ') || 'It has no scripts'}.`;
+    // On a phone that has not been set up yet, the old settings are wanted too.
+    $('restore-settings').checked = !Object.keys(state.bindings).length;
+  } catch (err) { restore = null; sayBackup(err.message); }
+  drawBackup();
+});
+$('restore-cancel').addEventListener('click', () => { restore = null; drawBackup(); });
+$('restore-go').addEventListener('click', () => {
+  const { plan, settings } = restore;
+  const count = plan.add.length + plan.copies.length;
+  restore = null;
+  if (!applyRestore(library, plan)) sayBackup('Your phone is out of space, so nothing was restored.');
+  else {
+    const withSettings = $('restore-settings').checked;
+    if (withSettings) { Object.assign(state, settings); state.bindings = migrate(state.bindings); persist(); $('capture').checked = state.capture; }
+    sayBackup(`${count ? `Restored ${count} ${count === 1 ? 'script' : 'scripts'}` : 'No scripts needed restoring'}${withSettings ? ', and your settings.' : '.'}`);
+  }
+  drawBackup();
+});
+
 /* ---------- Prompter ---------- */
 const prompter = new Prompter({
   stage: $('stage'), mirror: $('mirror'), text: $('text'), count: $('count'),
@@ -385,11 +459,12 @@ function go(next) {
   if (next !== 'home') sayHome('');
   stopLearning();
   view = next;
-  for (const v of ['home', 'edit', 'prompter', 'remote']) $(v).hidden = v !== next;
+  for (const v of ['home', 'edit', 'prompter', 'remote', 'backup']) $(v).hidden = v !== next;
   document.activeElement?.blur();
   scrollTo(0, 0);
   if (next === 'home') drawLibrary();
   if (next === 'edit') openEditor();
+  if (next === 'backup') { restore = null; sayBackup(''); drawBackup(); }
   if (next === 'remote') { drawSeen(); drawActions(); }
   if (next === 'prompter') prompter.show(current.text);
   grabFocus();

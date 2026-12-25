@@ -98,3 +98,7 @@ input[type="text"], input[type="search"] { width: 100%; min-height: 48px; paddin
 .danger { color: var(--warn); }
 #home { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-bottom: 0; }
 #home .dock { margin-top: auto; }
+.wide { width: 100%; margin-top: 12px; }
+.plan { margin-top: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.plan .row { margin: 12px 0; }
+#backup-message { overflow-wrap: anywhere; }

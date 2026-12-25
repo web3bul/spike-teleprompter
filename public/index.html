@@ -16,7 +16,7 @@
 </head>
 <body>
 <main id="home" class="page">
-  <header><h1>Spike</h1><button type="button" class="small" data-go="remote">Remote</button></header>
+  <header><h1>Spike</h1><div class="pair"><button type="button" class="small" data-go="backup">Backup</button><button type="button" class="small" data-go="remote">Remote</button></div></header>
   <div id="search-row" hidden><input type="search" id="search" aria-label="Search scripts" placeholder="Search scripts" autocomplete="off"></div>
   <p class="note" id="home-status" role="status" hidden><span id="home-message"></span> <button type="button" id="home-undo" class="link">Undo</button></p>
   <ul id="scripts" class="list scripts" aria-label="Scripts"></ul>
@@ -55,6 +55,25 @@
   <h2>This script</h2>
   <div class="pair"><button type="button" id="duplicate">Duplicate</button><button type="button" id="delete" class="danger">Delete</button></div>
   <div class="dock"><button type="button" id="start" class="primary" data-go="prompter">Open prompter</button></div>
+</section>
+
+<section id="backup" class="page" hidden aria-label="Backup">
+  <header><h1>Backup</h1><button type="button" class="small" data-go="home">Done</button></header>
+  <p>One file with all your scripts, settings and remote buttons. Save it to iCloud Drive so you can get everything back if you lose or change your phone.</p>
+  <p id="backup-last" class="note"></p>
+  <button type="button" id="backup-now" class="primary wide">Back up now</button>
+  <p class="note">On iPhone, choose Save to Files, then iCloud Drive.</p>
+  <h2>Restore</h2>
+  <p class="note">Restoring adds scripts. It never replaces or deletes one already here.</p>
+  <button type="button" id="restore-pick" class="wide">Choose a backup file</button>
+  <input type="file" id="backup-file" accept=".json,application/json" hidden>
+  <div id="restore-plan" class="plan" hidden>
+    <strong id="restore-title"></strong>
+    <p id="restore-detail"></p>
+    <label class="row"><span>Also use its settings and remote buttons</span><input type="checkbox" id="restore-settings"></label>
+    <div class="pair"><button type="button" id="restore-cancel">Cancel</button><button type="button" id="restore-go" class="primary">Restore</button></div>
+  </div>
+  <p id="backup-message" class="good" role="status"></p>
 </section>
 
 <section id="remote" class="page" hidden>
